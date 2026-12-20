@@ -34,6 +34,7 @@ const app = express();
 const allowedOrigins = [
   "http://localhost:5173",
   "http://127.0.0.1:5173",
+  "https://farmitra-3rh2.vercel.app",
   "https://farmitra-3rh2-amber.vercel.app",
   "https://farmitra-3rh2-d7vs994wy-darshan200625.vercel.app"
 ];
@@ -41,20 +42,33 @@ const allowedOrigins = [
 const corsOptions = {
   origin: function (origin, callback) {
     // Allow requests without an Origin header
-    // (for example, server-to-server requests).
-    if (!origin || allowedOrigins.includes(origin)) {
+    if (!origin) {
+      return callback(null, true);
+    }
+
+    // Allow exact approved origins
+    if (allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+
+    // Allow deployment URLs belonging to this Vercel project
+    const isFarmitraVercelDeployment =
+      /^https:\/\/farmitra-3rh2(?:-[a-z0-9-]+)?\.vercel\.app$/i.test(origin);
+
+    if (isFarmitraVercelDeployment) {
       return callback(null, true);
     }
 
     console.log("CORS blocked origin:", origin);
     return callback(new Error("Origin not allowed by CORS"));
   },
+
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   allowedHeaders: ["Content-Type", "Authorization"],
-  credentials: true
+  credentials: true,
+  optionsSuccessStatus: 204
 };
 
-// Apply CORS before API routes
 app.use(cors(corsOptions));
 
 // Body parsing
