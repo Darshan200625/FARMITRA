@@ -5,7 +5,6 @@ const path = require("path");
 
 require("dotenv").config();
 
-// Diagnostic information
 console.log("========================================");
 console.log("FARMITRA SERVER FILE:", __filename);
 console.log("FARMITRA WORKING DIRECTORY:", process.cwd());
@@ -13,7 +12,7 @@ console.log("========================================");
 
 const connectDB = require("./config/db");
 
-// Existing routes
+// Routes
 const authRoutes = require("./routes/authRoutes");
 const testRoutes = require("./routes/testRoutes");
 const farmRoutes = require("./routes/farmRoutes");
@@ -26,34 +25,77 @@ const weatherRoutes = require("./routes/weatherRoutes");
 const fertilizerRoutes = require("./routes/fertilizerRoutes");
 const marketRoutes = require("./routes/marketRoutes");
 
-// Initialize Express
 const app = express();
 
-// Connect MongoDB
-connectDB();
+// ==========================================
+// CORS CONFIGURATION
+// ==========================================
 
-// Middleware
-app.use(cors());
+const allowedOrigins = [
+  "http://localhost:5173",
+  "http://127.0.0.1:5173",
+  "https://farmitra-3rh2-amber.vercel.app",
+  "https://farmitra-3rh2-d7vs994wy-darshan200625.vercel.app"
+];
+
+const corsOptions = {
+  origin: function (origin, callback) {
+    // Allow requests without an Origin header
+    // (for example, server-to-server requests).
+    if (!origin || allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+
+    console.log("CORS blocked origin:", origin);
+    return callback(new Error("Origin not allowed by CORS"));
+  },
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization"],
+  credentials: true
+};
+
+// Apply CORS before API routes
+app.use(cors(corsOptions));
+
+// Body parsing
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Static uploads folder
-app.use("/uploads", express.static(path.join(__dirname, "uploads")));
+// ==========================================
+// DATABASE CONNECTION
+// ==========================================
 
-// Home route
+connectDB();
+
+// ==========================================
+// STATIC UPLOADS
+// ==========================================
+
+app.use(
+  "/uploads",
+  express.static(path.join(__dirname, "uploads"))
+);
+
+// ==========================================
+// HOME AND HEALTH CHECK
+// ==========================================
+
 app.get("/", (req, res) => {
   res.send("FARMITRA Backend is Running!");
 });
 
-// Health check
 app.get("/hello", (req, res) => {
   res.json({
     success: true,
-    message: "Hello FARMITRA"
+    message: "Hello FARMITRA",
+    status: "running"
   });
 });
 
-// API routes
+// ==========================================
+// API ROUTES
+// ==========================================
+
 app.use("/api/auth", authRoutes);
 app.use("/api/test", testRoutes);
 app.use("/api/farms", farmRoutes);
@@ -67,7 +109,10 @@ app.use("/api/weather", weatherRoutes);
 app.use("/api/fertilizer", fertilizerRoutes);
 app.use("/api/market", marketRoutes);
 
-// 404 handler
+// ==========================================
+// 404 HANDLER
+// ==========================================
+
 app.use((req, res) => {
   res.status(404).json({
     success: false,
@@ -76,7 +121,10 @@ app.use((req, res) => {
   });
 });
 
-// Global error handler
+// ==========================================
+// GLOBAL ERROR HANDLER
+// ==========================================
+
 app.use((err, req, res, next) => {
   console.error("FARMITRA SERVER ERROR:", err);
 
@@ -86,9 +134,12 @@ app.use((err, req, res, next) => {
   });
 });
 
-// Start server
+// ==========================================
+// START SERVER
+// ==========================================
+
 const PORT = process.env.PORT || 5000;
 
 app.listen(PORT, () => {
-  console.log(`FARMITRA Backend running on http://localhost:${PORT}`);
+  console.log(`FARMITRA Backend running on port ${PORT}`);
 });
